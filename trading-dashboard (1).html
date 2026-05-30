@@ -1,0 +1,1168 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trading Hub — Premium Dashboard</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #080c10;
+    --bg-card: #0d1117;
+    --bg-elevated: #131920;
+    --bg-hover: #1a2332;
+    --border: #1e2d3d;
+    --border-bright: #2a3f55;
+    --text-primary: #e8f4f8;
+    --text-secondary: #7a9ab5;
+    --text-muted: #3d5670;
+    --accent-cyan: #00d4ff;
+    --accent-cyan-dim: rgba(0,212,255,0.12);
+    --accent-green: #00e676;
+    --accent-green-dim: rgba(0,230,118,0.12);
+    --accent-red: #ff3d71;
+    --accent-red-dim: rgba(255,61,113,0.12);
+    --accent-amber: #ffab00;
+    --accent-amber-dim: rgba(255,171,0,0.12);
+    --accent-purple: #bf80ff;
+    --grid-line: rgba(30,45,61,0.6);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    font-size: 14px;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,212,255,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(191,128,255,0.04) 0%, transparent 60%);
+  }
+  .mono { font-family: 'Space Mono', monospace; }
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-bright); }
+  .input-field {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text-primary);
+    padding: 10px 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .input-field:focus {
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+  .input-field option { background: #1a2332; }
+  .btn-primary {
+    background: var(--accent-cyan);
+    color: #080c10;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn-danger {
+    background: var(--accent-red-dim);
+    border: 1px solid rgba(255,61,113,0.3);
+    color: var(--accent-red);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-danger:hover { background: rgba(255,61,113,0.2); }
+  .btn-ghost {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 6px;
+    padding: 6px 14px;
+    font-size: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+  .tab-btn {
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    background: transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .tab-btn.active {
+    background: var(--accent-cyan-dim);
+    border-color: rgba(0,212,255,0.3);
+    color: var(--accent-cyan);
+  }
+  .tab-btn:hover:not(.active) { color: var(--text-primary); background: var(--bg-elevated); }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    border-radius: 12px 12px 0 0;
+  }
+  .kpi-cyan::before { background: linear-gradient(90deg, var(--accent-cyan), transparent); }
+  .kpi-green::before { background: linear-gradient(90deg, var(--accent-green), transparent); }
+  .kpi-amber::before { background: linear-gradient(90deg, var(--accent-amber), transparent); }
+  .kpi-red::before { background: linear-gradient(90deg, var(--accent-red), transparent); }
+  .kpi-purple::before { background: linear-gradient(90deg, var(--accent-purple), transparent); }
+  .progress-bar-bg {
+    background: var(--bg-elevated);
+    border-radius: 99px;
+    height: 6px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+    transition: width 0.6s ease;
+  }
+  .badge-win { background: var(--accent-green-dim); color: var(--accent-green); border: 1px solid rgba(0,230,118,0.25); }
+  .badge-loss { background: var(--accent-red-dim); color: var(--accent-red); border: 1px solid rgba(255,61,113,0.25); }
+  .badge-bep { background: var(--accent-amber-dim); color: var(--accent-amber); border: 1px solid rgba(255,171,0,0.25); }
+  .badge { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+  .table-container { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  td {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+    font-size: 13px;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg-elevated); }
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-secondary);
+    margin-bottom: 16px;
+  }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  .checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    transition: border-color 0.2s;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .checkbox-item:hover { border-color: var(--border-bright); }
+  .checkbox-item input[type=checkbox] {
+    width: 16px; height: 16px;
+    accent-color: var(--accent-cyan);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .scrollbar-thin::-webkit-scrollbar { width: 4px; height: 4px; }
+  .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+  .scrollbar-thin::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 99px; }
+  .calc-result-card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    text-align: center;
+  }
+  .pulse-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 0 0 rgba(0,230,118,0.4);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(0,230,118,0.4); }
+    70% { box-shadow: 0 0 0 8px rgba(0,230,118,0); }
+    100% { box-shadow: 0 0 0 0 rgba(0,230,118,0); }
+  }
+  .fade-in { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+  .top-pair-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .top-pair-row:last-child { border-bottom: none; }
+  @media (max-width: 640px) {
+    .tab-btn { padding: 8px 12px; font-size: 11px; }
+    .kpi-card { padding: 16px; }
+    td, th { padding: 8px 10px; }
+  }
+</style>
+</head>
+<body class="scrollbar-thin">
+
+<!-- HEADER -->
+<div style="background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50;">
+  <div style="max-width: 1200px; margin: 0 auto; padding: 0 16px;">
+    <div style="display: flex; align-items: center; justify-content: space-between; height: 56px;">
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 32px; height: 32px; background: var(--accent-cyan-dim); border: 1px solid rgba(0,212,255,0.3); border-radius: 8px; display: flex; align-items: center; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 12 L5 7 L8 9 L11 4 L14 6" stroke="#00d4ff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div>
+          <div class="mono" style="font-size: 13px; font-weight: 700; color: var(--text-primary); letter-spacing: 0.05em;">TRADING HUB</div>
+          <div style="font-size: 10px; color: var(--text-muted); letter-spacing: 0.06em; text-transform: uppercase;">Premium Dashboard</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <div class="pulse-dot"></div>
+        <span style="font-size: 11px; color: var(--accent-green);">Live</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS NAV -->
+<div style="background: var(--bg-card); border-bottom: 1px solid var(--border); position: sticky; top: 56px; z-index: 40;">
+  <div style="max-width: 1200px; margin: 0 auto; padding: 0 16px;">
+    <div style="display: flex; gap: 4px; padding: 8px 0; overflow-x: auto;" class="scrollbar-thin">
+      <button class="tab-btn active" onclick="switchTab('stats', this)">
+        <span>📊</span> Statistik
+      </button>
+      <button class="tab-btn" onclick="switchTab('journal', this)">
+        <span>📝</span> Journal
+      </button>
+      <button class="tab-btn" onclick="switchTab('risk', this)">
+        <span>🧮</span> Risk Calc
+      </button>
+      <button class="tab-btn" onclick="switchTab('trigger', this)">
+        <span>🎯</span> Trigger & Backtest
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div style="max-width: 1200px; margin: 0 auto; padding: 24px 16px;">
+
+  <!-- ==================== TAB 1: STATISTIK ==================== -->
+  <div id="tab-stats" class="tab-content active fade-in">
+    <!-- KPI GRID -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px;">
+      <div class="kpi-card kpi-cyan">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Total Trade</div>
+        <div class="mono" id="kpi-total" style="font-size: 28px; font-weight: 700; color: var(--text-primary);">0</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Entri tercatat</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Win Rate</div>
+        <div class="mono" id="kpi-winrate" style="font-size: 28px; font-weight: 700; color: var(--accent-green);">0%</div>
+        <div class="progress-bar-bg" style="margin-top: 8px;"><div class="progress-bar-fill" id="kpi-winrate-bar" style="width:0%"></div></div>
+      </div>
+      <div class="kpi-card kpi-amber">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Avg R:R Trade</div>
+        <div class="mono" id="kpi-avg-rr" style="font-size: 28px; font-weight: 700; color: var(--accent-amber);">0.00</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Rata-rata per trade</div>
+      </div>
+      <div class="kpi-card kpi-purple">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Total R:R</div>
+        <div class="mono" id="kpi-total-rr" style="font-size: 28px; font-weight: 700; color: var(--accent-purple);">0.00</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Akumulasi R:R</div>
+      </div>
+      <div class="kpi-card kpi-green">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Best Trade</div>
+        <div class="mono" id="kpi-best" style="font-size: 26px; font-weight: 700; color: var(--accent-green);">—</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">R:R terbaik</div>
+      </div>
+      <div class="kpi-card kpi-red">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px;">Worst Trade</div>
+        <div class="mono" id="kpi-worst" style="font-size: 26px; font-weight: 700; color: var(--accent-red);">—</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">R:R terburuk</div>
+      </div>
+    </div>
+
+    <!-- CHART + TOP PAIRS -->
+    <div style="display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start;">
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <div>
+            <div style="font-size: 15px; font-weight: 600; color: var(--text-primary);">Growth by R:R</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Akumulasi pertumbuhan akun</div>
+          </div>
+          <div class="mono" id="chart-summary" style="font-size: 12px; color: var(--text-muted); text-align: right;"></div>
+        </div>
+        <div style="height: 260px; position: relative;">
+          <canvas id="growthChart"></canvas>
+        </div>
+      </div>
+      <div class="card" style="padding: 20px;">
+        <div class="section-title">Top Pairs</div>
+        <div id="top-pairs-list">
+          <div style="text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 12px;">Belum ada data pair</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EQUITY STATS -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 16px;">
+      <div class="card" style="padding: 18px;">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Win / Loss / BEP</div>
+        <div style="display: flex; gap: 16px; align-items: center; margin-top: 8px;">
+          <div style="text-align: center;">
+            <div class="mono" id="stat-wins" style="font-size: 22px; color: var(--accent-green); font-weight: 700;">0</div>
+            <div style="font-size: 10px; color: var(--text-muted);">Win</div>
+          </div>
+          <div style="color: var(--text-muted);">/</div>
+          <div style="text-align: center;">
+            <div class="mono" id="stat-losses" style="font-size: 22px; color: var(--accent-red); font-weight: 700;">0</div>
+            <div style="font-size: 10px; color: var(--text-muted);">Loss</div>
+          </div>
+          <div style="color: var(--text-muted);">/</div>
+          <div style="text-align: center;">
+            <div class="mono" id="stat-bep" style="font-size: 22px; color: var(--accent-amber); font-weight: 700;">0</div>
+            <div style="font-size: 10px; color: var(--text-muted);">BEP</div>
+          </div>
+        </div>
+      </div>
+      <div class="card" style="padding: 18px;">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Profit Factor</div>
+        <div class="mono" id="stat-pf" style="font-size: 28px; font-weight: 700; color: var(--text-primary); margin-top: 8px;">—</div>
+        <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Total win RR / total loss RR</div>
+      </div>
+      <div class="card" style="padding: 18px;">
+        <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px;">Avg Win / Avg Loss</div>
+        <div style="display: flex; gap: 16px; align-items: center; margin-top: 8px;">
+          <div>
+            <div class="mono" id="stat-avg-win" style="font-size: 18px; color: var(--accent-green); font-weight: 700;">—</div>
+            <div style="font-size: 10px; color: var(--text-muted);">Avg Win</div>
+          </div>
+          <div style="color: var(--text-muted);">/</div>
+          <div>
+            <div class="mono" id="stat-avg-loss" style="font-size: 18px; color: var(--accent-red); font-weight: 700;">—</div>
+            <div style="font-size: 10px; color: var(--text-muted);">Avg Loss</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 2: JOURNAL ==================== -->
+  <div id="tab-journal" class="tab-content fade-in">
+    <div style="display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start;">
+      <!-- FORM -->
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 20px;">
+          <div style="width: 4px; height: 18px; background: var(--accent-cyan); border-radius: 2px;"></div>
+          <div style="font-size: 14px; font-weight: 600;">Input Trade Baru</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Tanggal</label>
+            <input type="date" class="input-field" id="f-date">
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Pair</label>
+            <input type="text" class="input-field" id="f-pair" placeholder="e.g. XAUUSD, EURUSD, BTC/USDT" list="pair-list">
+            <datalist id="pair-list">
+              <option value="XAUUSD"><option value="EURUSD"><option value="GBPUSD">
+              <option value="USDJPY"><option value="BTCUSDT"><option value="ETHUSDT">
+              <option value="GBPJPY"><option value="AUDUSD"><option value="USDCAD">
+            </datalist>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Posisi</label>
+              <select class="input-field" id="f-direction">
+                <option value="Buy">Buy</option>
+                <option value="Sell">Sell</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Status</label>
+              <select class="input-field" id="f-status">
+                <option value="Win">Win</option>
+                <option value="Loss">Loss</option>
+                <option value="BEP">BEP</option>
+              </select>
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Risk (%)</label>
+              <input type="number" class="input-field" id="f-risk" placeholder="1.5" step="0.1" min="0">
+            </div>
+            <div>
+              <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">PnL (R:R)</label>
+              <input type="number" class="input-field" id="f-pnl" placeholder="2.5" step="0.1">
+            </div>
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Catatan / Psikologi</label>
+            <textarea class="input-field" id="f-notes" rows="3" placeholder="Tulis observasi, emosi, kesalahan..." style="resize: vertical;"></textarea>
+          </div>
+          <button class="btn-primary" onclick="addTrade()" style="width: 100%; margin-top: 4px;">
+            + Tambah Trade
+          </button>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px;">
+          <div>
+            <div style="font-size: 14px; font-weight: 600;">Riwayat Trade</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;" id="journal-count">0 entri</div>
+          </div>
+          <button class="btn-ghost" onclick="exportCSV()">Export CSV</button>
+        </div>
+        <div class="table-container scrollbar-thin" style="max-height: 480px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Tanggal</th>
+                <th>Pair</th>
+                <th>Posisi</th>
+                <th>Risk%</th>
+                <th>PnL R:R</th>
+                <th>Status</th>
+                <th>Catatan</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="journal-tbody">
+              <tr><td colspan="9" style="text-align:center; color: var(--text-muted); padding: 30px;">Belum ada data jurnal</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 3: RISK CALCULATOR ==================== -->
+  <div id="tab-risk" class="tab-content fade-in">
+    <div style="max-width: 700px; margin: 0 auto;">
+      <div class="card" style="padding: 28px;">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 24px;">
+          <div style="width: 40px; height: 40px; background: var(--accent-amber-dim); border: 1px solid rgba(255,171,0,0.3); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px;">🧮</div>
+          <div>
+            <div style="font-size: 16px; font-weight: 600;">Risk Management Calculator</div>
+            <div style="font-size: 12px; color: var(--text-secondary); margin-top: 2px;">Hitung lot size & nominal risiko secara real-time</div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px;">
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Balance Akun ($)</label>
+            <input type="number" class="input-field" id="r-balance" placeholder="10000" oninput="calcRisk()">
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Risiko per Trade (%)</label>
+            <input type="number" class="input-field" id="r-risk-pct" placeholder="1.5" step="0.1" oninput="calcRisk()">
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Jarak Stop Loss (Pips)</label>
+            <input type="number" class="input-field" id="r-sl-pips" placeholder="30" oninput="calcRisk()">
+          </div>
+          <div>
+            <label style="font-size: 11px; color: var(--text-secondary); margin-bottom: 6px; display: block; text-transform: uppercase; letter-spacing: 0.06em;">Nilai per Pip ($)</label>
+            <input type="number" class="input-field" id="r-pip-value" placeholder="10" step="0.01" oninput="calcRisk()">
+            <div style="font-size: 10px; color: var(--text-muted); margin-top: 4px;">Standard: XAUUSD=$10/pip, EURUSD=$10/pip (1 lot)</div>
+          </div>
+        </div>
+
+        <hr class="divider">
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px;">
+          <div class="calc-result-card">
+            <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">Nominal Risiko</div>
+            <div class="mono" id="r-out-nominal" style="font-size: 26px; font-weight: 700; color: var(--accent-amber);">$0.00</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Uang yang dirisiko</div>
+          </div>
+          <div class="calc-result-card">
+            <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">Lot Size</div>
+            <div class="mono" id="r-out-lot" style="font-size: 26px; font-weight: 700; color: var(--accent-cyan);">0.00</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Lot yang harus dibuka</div>
+          </div>
+          <div class="calc-result-card">
+            <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px;">Mini Lot</div>
+            <div class="mono" id="r-out-mini" style="font-size: 26px; font-weight: 700; color: var(--accent-purple);">0.00</div>
+            <div style="font-size: 11px; color: var(--text-muted); margin-top: 4px;">Dalam 0.01 lot unit</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 20px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 14px;">
+          <div id="r-warning" style="font-size: 12px; color: var(--text-secondary);">Masukkan semua data di atas untuk melihat hasil perhitungan.</div>
+        </div>
+      </div>
+
+      <!-- RR SCENARIOS -->
+      <div class="card" style="padding: 20px; margin-top: 16px;">
+        <div class="section-title" style="margin-bottom: 14px;">Simulasi R:R Scenarios</div>
+        <div style="overflow-x: auto;" class="scrollbar-thin">
+          <table>
+            <thead>
+              <tr>
+                <th>Target R:R</th>
+                <th>Potensi Profit ($)</th>
+                <th>Potensi Profit (R)</th>
+                <th>Net setelah Risk</th>
+              </tr>
+            </thead>
+            <tbody id="rr-scenario-tbody">
+              <tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Input data risk untuk melihat simulasi</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TAB 4: TRIGGER & BACKTEST ==================== -->
+  <div id="tab-trigger" class="tab-content fade-in">
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
+
+      <!-- TRIGGER CHECKLIST -->
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 14px; font-weight: 600;">Trigger Checklist</div>
+            <div style="font-size: 11px; color: var(--text-secondary); margin-top: 2px;">Konfirmasi sebelum entry</div>
+          </div>
+          <div id="trigger-score" class="mono" style="font-size: 18px; font-weight: 700; color: var(--accent-cyan);">0/0</div>
+        </div>
+        <div id="trigger-list"></div>
+        <div style="display: flex; gap: 8px; margin-top: 14px;">
+          <input type="text" class="input-field" id="new-trigger-input" placeholder="Tambah trigger baru..." style="flex:1;">
+          <button class="btn-primary" onclick="addTrigger()" style="white-space: nowrap;">+ Tambah</button>
+        </div>
+        <hr class="divider">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="font-size: 12px; color: var(--text-secondary);">Skor entry:</div>
+          <div id="trigger-verdict" style="font-size: 12px; font-weight: 600; color: var(--text-muted);">—</div>
+        </div>
+        <div class="progress-bar-bg" style="margin-top: 8px;"><div class="progress-bar-fill" id="trigger-bar" style="width:0%"></div></div>
+        <div style="display: flex; gap: 8px; margin-top: 12px;">
+          <button class="btn-ghost" onclick="resetTriggers()" style="font-size: 11px;">Reset Centang</button>
+          <button class="btn-ghost" onclick="clearAllTriggers()" style="font-size: 11px; color: var(--accent-red); border-color: rgba(255,61,113,0.3);">Hapus Semua</button>
+        </div>
+      </div>
+
+      <!-- BACKTESTING -->
+      <div class="card" style="padding: 20px;">
+        <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 16px;">
+          <div style="width: 4px; height: 18px; background: var(--accent-purple); border-radius: 2px;"></div>
+          <div style="font-size: 14px; font-weight: 600;">Backtesting Data</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+          <input type="text" class="input-field" id="bt-strategy" placeholder="Nama Strategi (e.g. SMC Supply/Demand)">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Win Rate (%)</label>
+              <input type="number" class="input-field" id="bt-winrate" placeholder="65" min="0" max="100">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Jumlah Sampel</label>
+              <input type="number" class="input-field" id="bt-samples" placeholder="100" min="1">
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div>
+              <label style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Avg R:R</label>
+              <input type="number" class="input-field" id="bt-rr" placeholder="2.5" step="0.1">
+            </div>
+            <div>
+              <label style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; display: block;">Timeframe</label>
+              <select class="input-field" id="bt-tf">
+                <option value="M1">M1</option><option value="M5">M5</option>
+                <option value="M15">M15</option><option value="M30">M30</option>
+                <option value="H1">H1</option><option value="H4">H4</option>
+                <option value="D1" selected>D1</option><option value="W1">W1</option>
+              </select>
+            </div>
+          </div>
+          <textarea class="input-field" id="bt-eval" rows="3" placeholder="Catatan evaluasi, kondisi market, kelemahan strategi..." style="resize: vertical;"></textarea>
+          <button class="btn-primary" onclick="addBacktest()">+ Simpan Backtest</button>
+        </div>
+        <div class="table-container scrollbar-thin" style="max-height: 320px; overflow-y: auto;">
+          <table>
+            <thead>
+              <tr><th>Strategi</th><th>TF</th><th>WR%</th><th>Sampel</th><th>R:R</th><th>Aksi</th></tr>
+            </thead>
+            <tbody id="backtest-tbody">
+              <tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 20px;">Belum ada data backtest</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATATAN TRADING -->
+    <div class="card" style="padding: 20px; margin-top: 16px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
+        <div style="font-size: 14px; font-weight: 600;">📋 Catatan Trading</div>
+        <button class="btn-ghost" onclick="addNote()" style="font-size: 12px;">+ Catatan Baru</button>
+      </div>
+      <div id="notes-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px;"></div>
+      <div id="notes-empty" style="text-align: center; padding: 30px 0; color: var(--text-muted); font-size: 12px;">Belum ada catatan. Klik "+ Catatan Baru" untuk menambahkan.</div>
+    </div>
+  </div>
+
+</div><!-- end main -->
+
+<!-- TOAST -->
+<div id="toast" style="position:fixed; bottom: 24px; right: 24px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 13px; transform: translateY(80px); opacity: 0; transition: all 0.3s; z-index: 100; max-width: 280px;"></div>
+
+<script>
+// =================== STATE ===================
+let trades = JSON.parse(localStorage.getItem('th_trades') || '[]');
+let triggers = JSON.parse(localStorage.getItem('th_triggers') || '[]');
+let backtests = JSON.parse(localStorage.getItem('th_backtests') || '[]');
+let notes = JSON.parse(localStorage.getItem('th_notes') || '[]');
+let growthChart = null;
+
+if (triggers.length === 0) {
+  triggers = [
+    { id: Date.now()+1, label: 'S&D Zone Terkonfirmasi', checked: false },
+    { id: Date.now()+2, label: 'Konfirmasi Candlestick (Pin Bar / Engulfing)', checked: false },
+    { id: Date.now()+3, label: 'Fibonacci Level (0.618 / 0.786)', checked: false },
+    { id: Date.now()+4, label: 'Elliott Wave Trend Alignment', checked: false },
+    { id: Date.now()+5, label: 'Liquidation Heatmap Area', checked: false },
+    { id: Date.now()+6, label: 'Higher Timeframe Bias Sesuai', checked: false },
+  ];
+  saveTriggers();
+}
+
+// =================== SAVE ===================
+function saveTrades() { localStorage.setItem('th_trades', JSON.stringify(trades)); }
+function saveTriggers() { localStorage.setItem('th_triggers', JSON.stringify(triggers)); }
+function saveBacktests() { localStorage.setItem('th_backtests', JSON.stringify(backtests)); }
+function saveNotes() { localStorage.setItem('th_notes', JSON.stringify(notes)); }
+
+// =================== TABS ===================
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'stats') { updateStats(); initChart(); }
+}
+
+// =================== TOAST ===================
+function toast(msg, type = 'info') {
+  const el = document.getElementById('toast');
+  const colors = { info: '#00d4ff', success: '#00e676', error: '#ff3d71' };
+  el.style.borderColor = colors[type] || colors.info;
+  el.style.color = colors[type] || colors.info;
+  el.textContent = msg;
+  el.style.transform = 'translateY(0)';
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.transform = 'translateY(80px)'; el.style.opacity = '0'; }, 2600);
+}
+
+// =================== JOURNAL ===================
+function addTrade() {
+  const d = document.getElementById('f-date').value;
+  const pair = document.getElementById('f-pair').value.trim().toUpperCase();
+  const dir = document.getElementById('f-direction').value;
+  const status = document.getElementById('f-status').value;
+  const risk = parseFloat(document.getElementById('f-risk').value);
+  const pnl = parseFloat(document.getElementById('f-pnl').value);
+  const notes_ = document.getElementById('f-notes').value.trim();
+
+  if (!d || !pair || isNaN(risk) || isNaN(pnl)) { toast('Lengkapi semua field wajib!', 'error'); return; }
+
+  const trade = { id: Date.now(), date: d, pair, dir, status, risk, pnl, notes: notes_ };
+  trades.unshift(trade);
+  saveTrades();
+  renderJournal();
+  updateStats();
+  initChart();
+  document.getElementById('f-date').value = '';
+  document.getElementById('f-pair').value = '';
+  document.getElementById('f-risk').value = '';
+  document.getElementById('f-pnl').value = '';
+  document.getElementById('f-notes').value = '';
+  toast('Trade berhasil ditambahkan!', 'success');
+}
+
+function deleteTrade(id) {
+  trades = trades.filter(t => t.id !== id);
+  saveTrades();
+  renderJournal();
+  updateStats();
+  initChart();
+  toast('Trade dihapus.', 'info');
+}
+
+function renderJournal() {
+  const tbody = document.getElementById('journal-tbody');
+  document.getElementById('journal-count').textContent = trades.length + ' entri';
+  if (trades.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color: var(--text-muted); padding: 30px;">Belum ada data jurnal</td></tr>';
+    return;
+  }
+  const sorted = [...trades].sort((a, b) => new Date(b.date) - new Date(a.date));
+  tbody.innerHTML = sorted.map((t, i) => {
+    const badge = t.status === 'Win' ? 'badge-win' : t.status === 'Loss' ? 'badge-loss' : 'badge-bep';
+    const pnlColor = t.pnl >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+    const dirColor = t.dir === 'Buy' ? 'var(--accent-green)' : 'var(--accent-red)';
+    const notesTrunc = t.notes.length > 25 ? t.notes.substring(0, 25) + '…' : (t.notes || '—');
+    return `<tr>
+      <td class="mono" style="color: var(--text-muted); font-size: 11px;">${sorted.length - i}</td>
+      <td class="mono" style="font-size: 11px; color: var(--text-secondary);">${t.date}</td>
+      <td style="font-weight: 600; color: var(--accent-cyan);">${t.pair}</td>
+      <td style="color: ${dirColor}; font-weight: 500;">${t.dir}</td>
+      <td class="mono">${t.risk}%</td>
+      <td class="mono" style="color: ${pnlColor}; font-weight: 600;">${t.pnl >= 0 ? '+' : ''}${t.pnl}R</td>
+      <td><span class="badge ${badge}">${t.status}</span></td>
+      <td style="color: var(--text-secondary); font-size: 11px;" title="${t.notes}">${notesTrunc}</td>
+      <td><button class="btn-danger" onclick="deleteTrade(${t.id})">Hapus</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// =================== STATS ===================
+function updateStats() {
+  const total = trades.length;
+  document.getElementById('kpi-total').textContent = total;
+
+  if (total === 0) {
+    ['kpi-winrate','kpi-avg-rr','kpi-total-rr','kpi-best','kpi-worst','stat-pf','stat-avg-win','stat-avg-loss'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = id === 'kpi-winrate' ? '0%' : (id.includes('kpi-avg-rr') || id.includes('kpi-total-rr') ? '0.00' : '—');
+    });
+    document.getElementById('kpi-winrate-bar').style.width = '0%';
+    document.getElementById('stat-wins').textContent = '0';
+    document.getElementById('stat-losses').textContent = '0';
+    document.getElementById('stat-bep').textContent = '0';
+    document.getElementById('top-pairs-list').innerHTML = '<div style="text-align:center; padding: 30px 0; color: var(--text-muted); font-size: 12px;">Belum ada data pair</div>';
+    return;
+  }
+
+  const wins = trades.filter(t => t.status === 'Win');
+  const losses = trades.filter(t => t.status === 'Loss');
+  const beps = trades.filter(t => t.status === 'BEP');
+  const winRate = ((wins.length / total) * 100).toFixed(1);
+
+  const allRR = trades.map(t => parseFloat(t.pnl));
+  const totalRR = allRR.reduce((a, b) => a + b, 0);
+  const avgRR = totalRR / total;
+  const best = Math.max(...allRR);
+  const worst = Math.min(...allRR);
+
+  const winRRs = wins.map(t => parseFloat(t.pnl));
+  const lossRRs = losses.map(t => Math.abs(parseFloat(t.pnl)));
+  const avgWin = winRRs.length ? (winRRs.reduce((a,b)=>a+b,0)/winRRs.length).toFixed(2) : null;
+  const avgLoss = lossRRs.length ? (lossRRs.reduce((a,b)=>a+b,0)/lossRRs.length).toFixed(2) : null;
+  const totalWinRR = winRRs.reduce((a,b)=>a+b,0);
+  const totalLossRR = lossRRs.reduce((a,b)=>a+b,0);
+  const pf = totalLossRR > 0 ? (totalWinRR / totalLossRR).toFixed(2) : '∞';
+
+  document.getElementById('kpi-winrate').textContent = winRate + '%';
+  document.getElementById('kpi-winrate-bar').style.width = winRate + '%';
+  document.getElementById('kpi-avg-rr').textContent = avgRR.toFixed(2);
+  document.getElementById('kpi-total-rr').textContent = totalRR.toFixed(2);
+  document.getElementById('kpi-best').textContent = '+' + best.toFixed(2) + 'R';
+  document.getElementById('kpi-worst').textContent = worst.toFixed(2) + 'R';
+  document.getElementById('stat-wins').textContent = wins.length;
+  document.getElementById('stat-losses').textContent = losses.length;
+  document.getElementById('stat-bep').textContent = beps.length;
+  document.getElementById('stat-pf').textContent = pf;
+  document.getElementById('stat-avg-win').textContent = avgWin ? '+' + avgWin + 'R' : '—';
+  document.getElementById('stat-avg-loss').textContent = avgLoss ? '-' + avgLoss + 'R' : '—';
+
+  // Top pairs
+  const pairMap = {};
+  wins.forEach(t => { pairMap[t.pair] = (pairMap[t.pair] || 0) + 1; });
+  const sorted = Object.entries(pairMap).sort((a,b) => b[1]-a[1]).slice(0, 6);
+  const maxCount = sorted[0]?.[1] || 1;
+  const topPairsHtml = sorted.length === 0
+    ? '<div style="text-align:center; padding: 30px 0; color: var(--text-muted); font-size: 12px;">Belum ada data pair</div>'
+    : sorted.map(([pair, count], i) => {
+      const pct = ((count / maxCount) * 100).toFixed(0);
+      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : '';
+      return `<div class="top-pair-row">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:13px;">${medal}</span>
+          <span style="font-weight:600; color:var(--accent-cyan); font-size:13px;">${pair}</span>
+        </div>
+        <div style="text-align:right;">
+          <div class="mono" style="font-size:13px; color:var(--accent-green);">${count}W</div>
+          <div style="font-size:10px; color:var(--text-muted);">${pct}% share</div>
+        </div>
+      </div>`;
+    }).join('');
+  document.getElementById('top-pairs-list').innerHTML = topPairsHtml;
+}
+
+// =================== CHART ===================
+function initChart() {
+  const ctx = document.getElementById('growthChart').getContext('2d');
+  const sorted = [...trades].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  let cumulative = 0;
+  const labels = ['Start'];
+  const data = [0];
+  sorted.forEach((t, i) => {
+    cumulative += parseFloat(t.pnl);
+    labels.push(`#${i+1} ${t.pair}`);
+    data.push(parseFloat(cumulative.toFixed(2)));
+  });
+
+  const maxVal = Math.max(...data);
+  const minVal = Math.min(...data);
+  const finalVal = data[data.length - 1];
+  document.getElementById('chart-summary').innerHTML = `Final: <span style="color:${finalVal >= 0 ? 'var(--accent-green)' : 'var(--accent-red)'}">${finalVal >= 0 ? '+' : ''}${finalVal}R</span>`;
+
+  const gradient = ctx.createLinearGradient(0, 0, 0, 260);
+  gradient.addColorStop(0, 'rgba(0, 212, 255, 0.3)');
+  gradient.addColorStop(1, 'rgba(0, 212, 255, 0.01)');
+
+  const pointColors = data.map((v, i) => {
+    if (i === 0) return 'transparent';
+    return v >= data[i-1] ? 'rgba(0,230,118,0.8)' : 'rgba(255,61,113,0.8)';
+  });
+
+  if (growthChart) { growthChart.destroy(); }
+  growthChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Cumulative R:R',
+        data,
+        borderColor: '#00d4ff',
+        backgroundColor: gradient,
+        borderWidth: 2,
+        pointRadius: data.map((_, i) => i === 0 ? 0 : 4),
+        pointBackgroundColor: pointColors,
+        pointBorderColor: 'transparent',
+        tension: 0.4,
+        fill: true,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { intersect: false, mode: 'index' },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(13,17,23,0.95)',
+          borderColor: '#1e2d3d',
+          borderWidth: 1,
+          titleColor: '#7a9ab5',
+          bodyColor: '#e8f4f8',
+          padding: 10,
+          callbacks: {
+            label: ctx => `R:R Kumulatif: ${ctx.parsed.y >= 0 ? '+' : ''}${ctx.parsed.y}R`
+          }
+        }
+      },
+      scales: {
+        x: {
+          display: false,
+          grid: { display: false }
+        },
+        y: {
+          border: { display: false },
+          grid: { color: 'rgba(30,45,61,0.5)', drawBorder: false },
+          ticks: {
+            color: '#3d5670',
+            font: { family: 'Space Mono', size: 10 },
+            callback: v => v + 'R'
+          }
+        }
+      }
+    }
+  });
+}
+
+// =================== RISK CALC ===================
+function calcRisk() {
+  const balance = parseFloat(document.getElementById('r-balance').value);
+  const riskPct = parseFloat(document.getElementById('r-risk-pct').value);
+  const slPips = parseFloat(document.getElementById('r-sl-pips').value);
+  const pipVal = parseFloat(document.getElementById('r-pip-value').value);
+
+  if (isNaN(balance) || isNaN(riskPct) || isNaN(slPips) || isNaN(pipVal)) {
+    document.getElementById('r-out-nominal').textContent = '$0.00';
+    document.getElementById('r-out-lot').textContent = '0.00';
+    document.getElementById('r-out-mini').textContent = '0.00';
+    document.getElementById('r-warning').textContent = 'Masukkan semua data di atas untuk melihat hasil perhitungan.';
+    document.getElementById('r-warning').style.color = 'var(--text-secondary)';
+    document.getElementById('rr-scenario-tbody').innerHTML = '<tr><td colspan="4" style="text-align:center; color: var(--text-muted);">Input data risk untuk melihat simulasi</td></tr>';
+    return;
+  }
+
+  const nominal = (balance * riskPct) / 100;
+  const totalPipValue = slPips * pipVal;
+  const lotSize = totalPipValue > 0 ? nominal / totalPipValue : 0;
+
+  document.getElementById('r-out-nominal').textContent = '$' + nominal.toFixed(2);
+  document.getElementById('r-out-lot').textContent = lotSize.toFixed(2);
+  document.getElementById('r-out-mini').textContent = (lotSize * 100).toFixed(2);
+
+  let warn = '';
+  if (riskPct > 3) warn = '⚠️ Risiko di atas 3% tergolong agresif! Pertimbangkan menggunakan ≤2%.';
+  else if (riskPct > 2) warn = '⚡ Risiko 2-3% — cukup agresif, pastikan setup kuat.';
+  else warn = '✅ Manajemen risiko dalam batas aman (≤2% per trade).';
+  document.getElementById('r-warning').textContent = warn;
+  document.getElementById('r-warning').style.color = riskPct > 3 ? 'var(--accent-red)' : riskPct > 2 ? 'var(--accent-amber)' : 'var(--accent-green)';
+
+  // RR Scenarios
+  const scenarios = [1, 1.5, 2, 2.5, 3, 4, 5];
+  document.getElementById('rr-scenario-tbody').innerHTML = scenarios.map(rr => {
+    const profit = nominal * rr;
+    const net = profit - nominal;
+    const color = net >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+    return `<tr>
+      <td class="mono" style="color: var(--accent-cyan);">${rr}R</td>
+      <td class="mono" style="color: ${color};">+$${profit.toFixed(2)}</td>
+      <td class="mono" style="color: ${color};">+${rr}R</td>
+      <td class="mono" style="color: ${color};">+$${net.toFixed(2)}</td>
+    </tr>`;
+  }).join('');
+}
+
+// =================== TRIGGERS ===================
+function renderTriggers() {
+  const list = document.getElementById('trigger-list');
+  if (triggers.length === 0) {
+    list.innerHTML = '<div style="text-align:center; padding:20px 0; color: var(--text-muted); font-size:12px;">Belum ada trigger. Tambahkan di bawah.</div>';
+    updateTriggerScore();
+    return;
+  }
+  list.innerHTML = triggers.map(t => `
+    <div class="checkbox-item" onclick="toggleTrigger(${t.id})" style="${t.checked ? 'border-color: rgba(0,212,255,0.3); background: var(--accent-cyan-dim);' : ''}">
+      <input type="checkbox" ${t.checked ? 'checked' : ''} onclick="event.stopPropagation(); toggleTrigger(${t.id})">
+      <span style="flex:1; font-size: 13px; ${t.checked ? 'color: var(--accent-cyan);' : 'color: var(--text-secondary);'}">${t.label}</span>
+      <button onclick="event.stopPropagation(); deleteTrigger(${t.id})" style="background:none; border:none; color: var(--text-muted); cursor:pointer; font-size: 16px; line-height: 1; padding: 0 4px;" title="Hapus">×</button>
+    </div>
+  `).join('');
+  updateTriggerScore();
+}
+
+function toggleTrigger(id) {
+  const t = triggers.find(x => x.id === id);
+  if (t) { t.checked = !t.checked; saveTriggers(); renderTriggers(); }
+}
+
+function deleteTrigger(id) {
+  triggers = triggers.filter(x => x.id !== id);
+  saveTriggers();
+  renderTriggers();
+}
+
+function addTrigger() {
+  const inp = document.getElementById('new-trigger-input');
+  const label = inp.value.trim();
+  if (!label) { toast('Masukkan nama trigger!', 'error'); return; }
+  triggers.push({ id: Date.now(), label, checked: false });
+  saveTriggers();
+  renderTriggers();
+  inp.value = '';
+  toast('Trigger ditambahkan!', 'success');
+}
+
+function resetTriggers() {
+  triggers.forEach(t => t.checked = false);
+  saveTriggers();
+  renderTriggers();
+}
+
+function clearAllTriggers() {
+  if (!confirm('Hapus semua trigger?')) return;
+  triggers = [];
+  saveTriggers();
+  renderTriggers();
+}
+
+function updateTriggerScore() {
+  const total = triggers.length;
+  const checked = triggers.filter(t => t.checked).length;
+  document.getElementById('trigger-score').textContent = `${checked}/${total}`;
+  const pct = total > 0 ? (checked / total) * 100 : 0;
+  document.getElementById('trigger-bar').style.width = pct + '%';
+  let verdict = '—';
+  let color = 'var(--text-muted)';
+  if (total > 0) {
+    if (pct >= 80) { verdict = '✅ Entry Valid — Setup Kuat!'; color = 'var(--accent-green)'; }
+    else if (pct >= 50) { verdict = '⚡ Setup Moderat — Pertimbangkan lagi'; color = 'var(--accent-amber)'; }
+    else { verdict = '❌ Belum Valid — Tunggu konfirmasi'; color = 'var(--accent-red)'; }
+  }
+  document.getElementById('trigger-verdict').textContent = verdict;
+  document.getElementById('trigger-verdict').style.color = color;
+}
+
+// =================== BACKTEST ===================
+function addBacktest() {
+  const strategy = document.getElementById('bt-strategy').value.trim();
+  const winrate = parseFloat(document.getElementById('bt-winrate').value);
+  const samples = parseInt(document.getElementById('bt-samples').value);
+  const rr = parseFloat(document.getElementById('bt-rr').value);
+  const tf = document.getElementById('bt-tf').value;
+  const eval_ = document.getElementById('bt-eval').value.trim();
+
+  if (!strategy || isNaN(winrate) || isNaN(samples)) { toast('Lengkapi field wajib!', 'error'); return; }
+
+  backtests.unshift({ id: Date.now(), strategy, winrate, samples, rr: isNaN(rr) ? 0 : rr, tf, eval: eval_ });
+  saveBacktests();
+  renderBacktests();
+  ['bt-strategy','bt-winrate','bt-samples','bt-rr','bt-eval'].forEach(id => document.getElementById(id).value = '');
+  toast('Data backtest disimpan!', 'success');
+}
+
+function deleteBacktest(id) {
+  backtests = backtests.filter(b => b.id !== id);
+  saveBacktests();
+  renderBacktests();
+}
+
+function renderBacktests() {
+  const tbody = document.getElementById('backtest-tbody');
+  if (backtests.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 20px;">Belum ada data backtest</td></tr>';
+    return;
+  }
+  tbody.innerHTML = backtests.map(b => {
+    const wrColor = b.winrate >= 60 ? 'var(--accent-green)' : b.winrate >= 45 ? 'var(--accent-amber)' : 'var(--accent-red)';
+    return `<tr>
+      <td style="font-weight:600; color:var(--text-primary);" title="${b.eval}">${b.strategy}</td>
+      <td><span class="badge" style="background: var(--accent-cyan-dim); color: var(--accent-cyan); border: 1px solid rgba(0,212,255,0.2);">${b.tf}</span></td>
+      <td class="mono" style="color:${wrColor}; font-weight:600;">${b.winrate}%</td>
+      <td class="mono" style="color: var(--text-secondary);">${b.samples}</td>
+      <td class="mono" style="color: var(--accent-amber);">${b.rr}R</td>
+      <td><button class="btn-danger" onclick="deleteBacktest(${b.id})">Hapus</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// =================== NOTES ===================
+function addNote() {
+  const note = { id: Date.now(), title: 'Catatan Baru', content: '', date: new Date().toLocaleDateString('id-ID'), color: '#0d1117' };
+  notes.unshift(note);
+  saveNotes();
+  renderNotes();
+}
+
+function deleteNote(id) {
+  notes = notes.filter(n => n.id !== id);
+  saveNotes();
+  renderNotes();
+}
+
+function updateNote(id, field, value) {
+  const n = notes.find(x => x.id === id);
+  if (n) { n[field] = value; saveNotes(); }
+}
+
+function renderNotes() {
+  const container = document.getElementById('notes-container');
+  const empty = document.getElementById('notes-empty');
+  if (notes.length === 0) {
+    container.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  container.innerHTML = notes.map(n => `
+    <div style="background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 14px; transition: border-color 0.2s;" onmouseover="this.style.borderColor='var(--border-bright)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+        <input type="text" value="${n.title}" onchange="updateNote(${n.id}, 'title', this.value)" style="background:none; border:none; outline:none; color: var(--text-primary); font-weight:600; font-size:13px; width: calc(100% - 60px); font-family:'DM Sans',sans-serif;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span style="font-size:10px; color: var(--text-muted);">${n.date}</span>
+          <button onclick="deleteNote(${n.id})" style="background:none; border:none; color: var(--text-muted); cursor:pointer; font-size:16px; line-height:1;" title="Hapus">×</button>
+        </div>
+      </div>
+      <textarea onchange="updateNote(${n.id}, 'content', this.value)" placeholder="Tulis catatan di sini..." style="background:none; border:none; outline:none; color: var(--text-secondary); font-size:12px; width:100%; resize:vertical; min-height:80px; font-family:'DM Sans',sans-serif; line-height:1.6;">${n.content}</textarea>
+    </div>
+  `).join('');
+}
+
+// =================== EXPORT CSV ===================
+function exportCSV() {
+  if (trades.length === 0) { toast('Tidak ada data untuk diekspor!', 'error'); return; }
+  const header = ['No','Tanggal','Pair','Posisi','Risk%','PnL RR','Status','Catatan'];
+  const rows = [...trades].sort((a,b) => new Date(a.date)-new Date(b.date)).map((t,i) =>
+    [i+1, t.date, t.pair, t.dir, t.risk, t.pnl, t.status, `"${t.notes.replace(/"/g,'""')}"`]
+  );
+  const csv = [header, ...rows].map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `trading-journal-${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('CSV berhasil diekspor!', 'success');
+}
+
+// =================== SET TODAY DATE ===================
+function setDefaultDate() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('f-date').value = today;
+}
+
+// =================== INIT ===================
+(function init() {
+  setDefaultDate();
+  renderJournal();
+  updateStats();
+  renderTriggers();
+  renderBacktests();
+  renderNotes();
+  // Init chart after brief delay to ensure canvas is ready
+  setTimeout(initChart, 100);
+})();
+</script>
+</body>
+</html>
